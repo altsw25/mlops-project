@@ -1,0 +1,8 @@
+.venv
+.git
+.env
+secretkeys.py
+data
+models
+notebooks
+__pycache__
