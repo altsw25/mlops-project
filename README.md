@@ -1,10 +1,18 @@
 # MLOps Project
 
-Курсовой проект ML/DLOps: предсказание цены аренды (Airbnb, Лондон).
+Предсказание цены аренды (Airbnb, Лондон). Задача: регрессия, цель `price`.
 
 ## Данные
-CSV читается из S3 (Yandex Object Storage) через boto3. Задача: регрессия, цель `price`.
-Из обучения удалены `listing_id`, `snapshot_date` и объявления с ценой выше 99-го перцентиля.
+CSV читается из S3 (Yandex Object Storage) через boto3. Из обучения удалены
+`listing_id`, `snapshot_date` и объявления с ценой выше 99-го перцентиля.
+
+## Структура
+    notebooks/01_training.ipynb   обучение и метрики
+    notebooks/02_pipeline.ipynb   sklearn Pipeline и model.pkl
+    src/data.py                   чтение из S3
+    src/train.py                  обучение (для Docker)
+    api/main.py                   FastAPI, POST /predict
+    Dockerfile.train, Dockerfile.api, compose.yaml
 
 ## Настройка S3
 Ключи в Git не хранятся. Создайте файл `.env` в корне:
@@ -16,10 +24,21 @@ CSV читается из S3 (Yandex Object Storage) через boto3. Зада�
     S3_ACCESS_KEY_ID=<key id>
     S3_SECRET_ACCESS_KEY=<secret>
 
-## Запуск
+## Запуск в Docker
+    docker compose up --build
+
+Сначала сервис `train` обучает модель и сохраняет `model.pkl` в общий volume,
+затем стартует `api` на порту 8000. Документация: http://localhost:8000/docs
+
+## Пример запроса
+    curl -X POST http://localhost:8000/predict \
+      -H "Content-Type: application/json" \
+      -d '{"latitude": 51.5121, "longitude": -0.15483, "accommodates": 5, "bathrooms": 2.0, "bedrooms": 2.0, "beds": 2.0, "minimum_nights": 2.0, "neighbourhood_cleansed": "Westminster", "property_type": "Entire rental unit", "room_type": "Entire home/apt"}'
+
+Ответ: `{"predicted_price": 559.13}`
+
+## Ноутбуки
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
     python -m jupyterlab
-
-Откройте `notebooks/01_training.ipynb` и выполните все ячейки.
